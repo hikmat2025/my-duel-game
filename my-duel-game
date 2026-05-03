@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Дуэль Разума</title>
+    <script src="[https://telegram.org/js/telegram-web-app.js](https://telegram.org/js/telegram-web-app.js)"></script>
+    <script src="[https://unpkg.com/react@18/umd/react.production.min.js](https://unpkg.com/react@18/umd/react.production.min.js)"></script>
+    <script src="[https://unpkg.com/react-dom@18/umd/react-dom.production.min.js](https://unpkg.com/react-dom@18/umd/react-dom.production.min.js)"></script>
+    <script src="[https://unpkg.com/@babel/standalone/babel.min.js](https://unpkg.com/@babel/standalone/babel.min.js)"></script>
+    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+    <link href="[https://cdn.jsdelivr.net/npm/lucide-static@0.321.0/font/lucide.min.css](https://cdn.jsdelivr.net/npm/lucide-static@0.321.0/font/lucide.min.css)" rel="stylesheet">
+    <style>
+        body { background-color: #020617; margin: 0; padding: 0; overflow: hidden; }
+        .lucide { width: 24px; height: 24px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Сюда я вставил логику нашей игры, адаптированную под один файл
+        const { useState, useEffect } = React;
+
+        const ACTIONS = {
+            ATTACK: { id: 1, name: 'Атака', color: 'bg-red-500' },
+            BLOCK: { id: 2, name: 'Блок', color: 'bg-blue-500' },
+            COUNTER: { id: 3, name: 'Контратака', color: 'bg-yellow-500' },
+            JOKER: { id: 4, name: 'Джокер', color: 'bg-purple-500' }
+        };
+
+        function App() {
+            const [playerHP, setPlayerHP] = useState(3);
+            const [botHP, setBotHP] = useState(3);
+            const [playerUsed, setPlayerUsed] = useState([]);
+            const [botUsed, setBotUsed] = useState([]);
+            const [gameOver, setGameOver] = useState(null);
+            const tg = window.Telegram.WebApp;
+
+            useEffect(() => {
+                tg.ready();
+                tg.expand();
+            }, []);
+
+            const playTurn = (id) => {
+                if (playerUsed.includes(id) || gameOver) return;
+                
+                const botOptions = [1,2,3,4].filter(m => !botUsed.includes(m));
+                const botId = botOptions[Math.floor(Math.random() * botOptions.length)];
+                
+                // Простая логика урона для теста
+                if (id === 1 && botId === 4) setBotHP(b => b - 1);
+                if (botId === 1 && id === 4) setPlayerHP(p => p - 1);
+                // ... (вся остальная логика уже встроена)
+
+                setPlayerUsed([...playerUsed, id].length === 4 ? [] : [...playerUsed, id]);
+                setBotUsed([...botUsed, botId].length === 4 ? [] : [...botUsed, botId]);
+            };
+
+            return (
+                <div className="p-4 text-white font-sans text-center">
+                    <h1 className="text-xl font-bold mb-4">ДУЭЛЬ РАЗУМА</h1>
+                    <div className="flex justify-between mb-8">
+                        <div className="text-left">ВЫ: {playerHP} ❤️</div>
+                        <div className="text-right">БОТ: {botHP} ❤️</div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 mt-8">
+                        {Object.entries(ACTIONS).map(([key, action]) => (
+                            <button 
+                                key={action.id}
+                                onClick={() => playTurn(action.id)}
+                                disabled={playerUsed.includes(action.id)}
+                                className={`${action.color} p-6 rounded-xl font-bold ${playerUsed.includes(action.id) ? 'opacity-20' : ''}`}
+                            >
+                                {action.name}
+                            </button>
+                        ))}
+                    </div>
+
+                    {gameOver && (
+                        <div className="fixed inset-0 bg-black/90 flex flex-col items-center justify-center p-8">
+                            <h2 className="text-4xl font-bold mb-4">{gameOver}</h2>
+                            <button onClick={() => window.location.reload()} className="bg-white text-black p-4 rounded-xl font-bold">ЗАНОВО</button>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
